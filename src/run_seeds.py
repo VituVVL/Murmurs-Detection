@@ -50,6 +50,29 @@ EXPERIMENTS = {
     "rnn_mel":     {"model": "rnn", "weights": "metric", "features": "mel_seq", "model_kwargs": {"n_features": 64}},
     "rnn_h128":    {"model": "rnn", "weights": "metric", "model_kwargs": {"hidden": 128}},
     "rnn_audible": {"model": "rnn", "weights": "metric", "train_filter": "audible"},
+    # Hiperparâmetros da RNN, avaliados com src.run_cv (a RNN atinge a menor loss nas épocas 3 a 7 e depois
+    # sobreajusta; estas variantes tentam aprender mais devagar ou com mais regularização)
+    "rnn_lr3e4":   {"model": "rnn", "weights": "metric", "fit_kwargs": {"lr": 3e-4}},
+    "rnn_drop5":   {"model": "rnn", "weights": "metric", "model_kwargs": {"dropout": 0.5}},
+    "rnn_wd1e3":   {"model": "rnn", "weights": "metric", "fit_kwargs": {"weight_decay": 1e-3}},
+    "rnn_l3":      {"model": "rnn", "weights": "metric", "model_kwargs": {"layers": 3, "hidden": 48}},
+    # Entrada da RNN (só em src.run_cv): MFCC até 2000 Hz em vez de 1000, e janelas de 10 s em vez de 5 s
+    # (o 1.º lugar do PhysioNet 2022 usou 25-2000 Hz e recortes de 15 s)
+    "rnn_fmax2k":  {"model": "rnn", "weights": "metric", "fmax": 2000},
+    "rnn_w10":     {"model": "rnn", "weights": "metric", "window_s": 10.0},
+    # Curva de aprendizagem (só em src.run_cv): a configuração final treinada com 25 / 50 / 75% dos pacientes de
+    # treino de cada fold (a validação interna e o fold de teste não mudam)
+    "rnn_frac25":  {"model": "rnn", "weights": "metric", "train_frac": 0.25},
+    "rnn_frac50":  {"model": "rnn", "weights": "metric", "train_frac": 0.50},
+    "rnn_frac75":  {"model": "rnn", "weights": "metric", "train_frac": 0.75},
+    # Pesos de classe vs oversampling (só em src.run_cv): sem nada, só oversampling (cada classe repetida até ter
+    # tantas janelas como a Absent), e os dois juntos (oversampling + pesos 5/3/1)
+    "rnn_none":    {"model": "rnn", "weights": "none"},
+    "rnn_os":      {"model": "rnn", "weights": "none", "oversample": True},
+    "rnn_cwos":    {"model": "rnn", "weights": "metric", "oversample": True},
+    "cnn_none":    {"model": "cnn", "weights": "none"},
+    "cnn_os":      {"model": "cnn", "weights": "none", "oversample": True},
+    "cnn_cwos":    {"model": "cnn", "weights": "metric", "oversample": True},
 }
 
 # Entradas possíveis:

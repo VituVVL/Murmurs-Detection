@@ -75,3 +75,8 @@ Grupo **PL2 G05**: Victor, Rodrigo, Marvin. Registo detalhado de tudo o que foi 
   **RNN 0.768 ± 0.023 (ensemble 0.771)**. Recall Unknown muito baixo (0.04-0.07): a fraqueza a mostrar.
 - **Bónus (`src/run_bonus.py`):** ensemble por validação cruzada (mesmos 5 folds; modelo k treina nos outros 4 e
   escolhe a época no fold k), RNN, 3 seeds por fold = 15 modelos, regra `mean` → `PL2_G05_test_results.csv`.
+- **Robustez e tentativas de melhoria (notebook 07, 30/11; resumo no `PROGRESSO.md`):** literatura (PhysioNet 2022:
+  1.º lugar 0.780, mediana 0.692), modelo clássico 0.59-0.60, 5 seeds, CNN + RNN, segundo nível com demografia e
+  qualidade, 6 variantes da RNN (`runs/cv2/`), pesos de classe vs oversampling (só pesos é o melhor), ensemble de entradas (não se confirmou com seeds novas), curva de
+  aprendizagem (ainda sobe). **Nada passou a regra (IC 95% nos 800 de desenvolvimento acima de zero); configuração
+  final e bónus mantêm-se.**

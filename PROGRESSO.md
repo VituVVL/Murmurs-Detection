@@ -401,6 +401,50 @@ RNN, somados nas 5 seeds), porque basta uma gravação errada. Nos pacientes em 
 mais pontos da WA apesar do peso 5 dos *Present*: CNN 123 contra 95, RNN 158 contra 80 (soma dos pesos). Ou seja,
 o peso 5 não chega para compensar o número de falsos *Present* da `any`.
 
+### Robustez e tentativas de melhoria (`notebooks/07_robustez_e_melhorias.ipynb`, 30/11)
+
+Duas perguntas depois da validação cruzada: a WA de 0.77 é boa, e dá para a melhorar sem perder explicabilidade?
+**Regra para decidir, fixada antes dos resultados:** só os 800 pacientes de desenvolvimento (treino + validação da
+divisão antiga) contam; os 142 do teste antigo são só verificação. Uma alternativa só substitui a configuração final
+se o IC 95% (bootstrap por paciente) da diferença nos 800 estiver todo acima de zero.
+
+- **Literatura:** o CirCor é o dataset do PhysioNet Challenge 2022 (mesma métrica, pesos 5/3/1). Teste escondido: 1.º
+  lugar (HearHeart) 0.780, 2.º (CUED_Acoustics) 0.776, mediana das 40 equipas 0.692. O 1.º lugar reporta 0.793 ± 0.03
+  em validação cruzada nos 942 pacientes públicos, mas com a época escolhida no próprio fold (otimista, ver notebook
+  05). A nossa RNN (0.768 ± 0.023) está ao nível das melhores equipas. A abordagem do 1.º lugar é parecida: CNN sobre
+  mel, pesos 5/3/1 na loss, ensemble dos modelos dos folds.
+- **Modelo clássico** (`src/classic_baseline.py`: média/desvio dos MFCC + qualidade do sinal + demografia, regressão
+  logística / gradient boosting, mesmos folds): 0.59-0.60, ~0.18 abaixo da RNN (IC [-0.23, -0.14]).
+- **5 seeds em vez de 3** (`results/cv5seeds_resultados.csv`): CNN 0.748 ± 0.025 (ensemble 0.763), RNN 0.765 ± 0.026
+  (ensemble 0.775). O ensemble de seeds já estava saturado.
+- **CNN + RNN** (média das probabilidades por gravação, pergunta 4 ao professor): 0.781 nos 800 contra 0.785 da RNN
+  sozinha, IC [-0.020, +0.013]. As duas erram nos mesmos pacientes.
+- **Modelo de segundo nível por paciente** (`src/stacking.py`, features em `src/patient_features.py`; resultados em
+  `results/stacking_s5.csv`): regressão logística sobre média/máximo/desvio das probabilidades da RNN: 0.789, IC
+  [-0.017, +0.025]; sobe o recall do *Unknown* (0.09 → 0.32) mas perde *Absent*. Juntar demografia e qualidade do
+  sinal **piora** (sobreajuste).
+- **Variantes da RNN** (`src/run_cv.py --cv-dir runs/cv2`, 3 seeds, mesmos folds; `results/cv_cv2_resultados.csv`):
+  lr 3e-4, dropout 0.5, weight decay 1e-3, 3 camadas × 48, MFCC até 2000 Hz, janelas de 10 s. Todas a ±0.01 da
+  referência, todos os IC incluem o zero (melhor no ponto: janelas de 10 s, +0.008).
+- **Ensemble de entradas** (MFCC + MFCC 2000 Hz + janelas 10 s): 0.797, IC [+0.001, +0.034] com as seeds 42/1/2, mas
+  foi escolhido entre ~10 candidatos. Repetido com **seeds novas (3, 4)**: IC [-0.006, +0.026]; com as 5 seeds:
+  [-0.005, +0.022]; no teste antigo fica abaixo da referência. **Não se confirma.**
+- **Pesos de classe vs oversampling** (`results/pesos_vs_oversampling.csv`; oversampling = repetir ao acaso janelas
+  de *Present* e *Unknown* até cada classe ter tantas como a *Absent*). RNN, 3 seeds: sem nada 0.685, **só pesos 5/3/1
+  0.768**, só oversampling 0.744, pesos + oversampling 0.583 (compensa duas vezes: recall *Absent* 0.16). CNN: sem nada
+  0.682, só pesos 0.742 (0.754 com a seed 42), só oversampling 0.732 (seed 42). Na CNN o oversampling leva ~16 min por
+  treino, por isso pesos + oversampling só tem o fold 0 (0.770 contra 0.757; inconclusivo com um fold). Os pesos
+  imitam a métrica (o *Present* vale 5); o oversampling iguala as classes e repete janelas idênticas (sobreajusta na
+  época 2-3).
+- **Curva de aprendizagem** (25 / 50 / 75 / 100% dos pacientes de treino de cada fold; `results/curva_aprendizagem.png`):
+  0.69 → 0.73 → 0.76 → 0.77 (ensemble das seeds). Ainda sobe: o limite são os dados, não a arquitetura.
+- **Onde a RNN erra** (previsões fora do fold, 5 seeds): recall do *Present* 100% no grau III/VI, 89% no II/VI, 72% no
+  I/VI; 64% nos sopros de tom grave; 62% quando o sopro só se ouve num local contra 96% nos 4 locais. *Unknown*: 46
+  previstos como *Absent*, 17 como *Present*, 5 certos.
+
+**Conclusão: a configuração final mantém-se** (RNN GRU sobre MFCC, pesos 5/3/1, regra `mean`) e o bónus continua a
+ser o de `src/run_bonus.py`.
+
 ---
 
 ## 10. Próximos passos

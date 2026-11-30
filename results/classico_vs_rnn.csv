@@ -1,0 +1,5 @@
+modelo,WA dev (800),WA folds,desvio folds,WA 942,WA teste antigo (142),recall Present,recall Unknown,recall Absent,"dif. vs RNN (dev), IC 95%"
+"RNN, regra mean (referência)",0.7795,0.7715,0.0228,0.7715,0.7259,0.8268,0.0735,0.905,
+sempre Present,0.4987,0.4989,0.0046,0.4989,0.5,1.0,0.0,0.0,
+clássico logreg: MFCC + qualidade + demografia (86 features),0.5965,0.5922,0.0846,0.5925,0.5704,0.6313,0.2941,0.6302,"[-0.228, -0.140]"
+clássico hgb: MFCC + qualidade + demografia (86 features),0.5919,0.597,0.0281,0.597,0.6259,0.5028,0.1471,0.8504,"[-0.233, -0.143]"

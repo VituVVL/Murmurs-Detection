@@ -110,17 +110,17 @@ def build_features(subset, kind="mel", window_s=WINDOW_S, hop_s=HOP_S, fmax=FMAX
     return X, meta
 
 
-def load_features(subset, kind="mel", hop_s=HOP_S, fmax=FMAX):
+def load_features(subset, kind="mel", hop_s=HOP_S, fmax=FMAX, window_s=WINDOW_S):
     """Igual a build_features, mas guarda o resultado em data/cache/ e reutiliza-o nas chamadas seguintes.
 
     O nome do ficheiro inclui os parâmetros que mudam as features; se mudares N_FFT, N_MELS, etc., apaga a cache.
     Devolve (X, meta) SEM normalizar (a normalização usa as estatísticas do treino: fit_standardizer + standardize).
     """
-    name = f"{kind}_{subset}_w{WINDOW_S:g}_h{hop_s or 0:g}_fmax{fmax}_nfft{N_FFT}_hop{HOP_LENGTH}"
+    name = f"{kind}_{subset}_w{window_s:g}_h{hop_s or 0:g}_fmax{fmax}_nfft{N_FFT}_hop{HOP_LENGTH}"
     x_path, meta_path = CACHE_DIR / f"{name}.npy", CACHE_DIR / f"{name}_meta.csv"
     if x_path.exists() and meta_path.exists():
         return np.load(x_path), pd.read_csv(meta_path)
-    X, meta = build_features(subset, kind, hop_s=hop_s, fmax=fmax)
+    X, meta = build_features(subset, kind, window_s=window_s, hop_s=hop_s, fmax=fmax)
     CACHE_DIR.mkdir(exist_ok=True)
     np.save(x_path, X)
     meta.to_csv(meta_path, index=False)

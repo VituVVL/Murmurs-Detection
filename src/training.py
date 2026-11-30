@@ -46,11 +46,14 @@ def class_weights(meta_train, scheme="balanced"):
       Present 1.74, Unknown 6.94, Absent 0.44: o Unknown pesa mais, por ser a classe com menos janelas.
     - "metric": os pesos da WA (Present 5, Unknown 3, Absent 1), para a loss imitar a métrica.
       Errar uma janela Present custa 5x errar uma Absent, como errar um paciente na WA.
+    - "none": todos 1 (sem pesos de classe).
     Normalizados para a média ponderada (pelas janelas) ser 1: a escala da loss fica parecida com a de sem pesos.
     """
     counts = meta_train["murmur"].value_counts().reindex(CLASSES).to_numpy()
     if scheme == "balanced":
         weights = counts.sum() / (len(CLASSES) * counts)
+    elif scheme == "none":
+        weights = np.ones(len(CLASSES))
     elif scheme == "metric":
         w = np.array([WEIGHTS[c] for c in CLASSES], dtype=float)
         weights = w * counts.sum() / (w * counts).sum()
