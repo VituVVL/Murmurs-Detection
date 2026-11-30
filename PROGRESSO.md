@@ -1,14 +1,15 @@
 # Progresso do projeto
 
-Resumo do que foi feito (início a 02/11/2026; modelos desde 21/11, secção 9), das decisões tomadas e do que falta.
-Última atualização: 27/11/2026.
-Datas: checkpoint 05/11 (feito, secção 10) · **entrega 30/11** · apresentações 03/12 e 10/12.
+Resumo do que foi feito (02/11 a 30/11/2026; modelos desde 21/11, secção 9), das decisões tomadas, do que foi
+entregue (secção 10) e das limitações e ideias para trabalho futuro (secção 11).
+Última atualização: 30/11/2026.
+Datas: checkpoint 05/11 (feito, secção 8) · **entrega 30/11** (feita, secção 10) · apresentações 03/12 e 10/12.
 
 ---
 
 ## 1. Estado do git
 
-- Tudo o que está descrito neste ficheiro já tem commit e push (commits "Atualizações iniciais.").
+- Tudo o que está descrito neste ficheiro tem commit e push no `main`.
 - O ramo principal chama-se **`main`**. Antes chamava-se `master`, o nome que o Git para Windows põe por omissão;
   foi renomeado antes de entrarem o Rodrigo e o Marvin.
 - O dataset (`data/circor/`) **não** vai para o git: está no `.gitignore`.
@@ -242,6 +243,25 @@ Já está executado: abre e vê os gráficos sem correr nada. Para correr de nov
 | Uma previsão por paciente | janela → gravação → paciente; *Present* se alguma gravação for *Present* | O sopro pode ser audível só num local |
 | Referência | WA de 0.499 (sempre *Present*) | É o valor a bater |
 
+O que mudou depois: a regra de agregação passou de `any` para `mean` (secção 9) e a avaliação final passou da
+divisão 70/15/15 para validação cruzada (respostas do professor, abaixo). O resto manteve-se.
+
+### Respostas do professor
+
+**Checkpoint (05/11):** o professor achou ok as decisões acima.
+- **Usar `murmur_audible` no treino:** pode, mas cabe-nos avaliar se é o melhor. Avaliámos (`cnn_audible`,
+  `rnn_audible`, notebooks 03 e 06): não melhora.
+- **Os dados do bónus trazem os `.tsv` de segmentação?** A resposta não ficou registada, mas o README dos dados do
+  bónus confirma que **não** trazem. Por isso a previsão não depende da segmentação.
+
+**Aula de 27/11** (registo completo em `Arquivos/duvidas.txt`):
+- **Bónus:** retreinar o modelo final com mais dados, incluindo o teste, guardando uma parte para validação (à nossa
+  escolha).
+- **Avaliação:** prefere **validação cruzada** a uma só divisão 70/15/15, para usar o dataset todo (é pequeno).
+- **Regra de agregação e época:** escolha nossa, mas mostrada e justificada. No bónus o objetivo é a maior WA.
+- **Ensemble no bónus:** permitido.
+- **Correr o código:** pode correr, mas não conta para a nota.
+
 ---
 
 ## 9. Modelos e experiências (desde 21/11)
@@ -362,7 +382,7 @@ com a configuração comum (regra `mean`, época pela loss da validação, WA ju
 - **Ensemble das 5 seeds:** quase não muda as referências (CNN 0.749, RNN 0.761).
 
 **Configuração final** (escolhida só com a validação): `cnn_wmetric` e `rnn_wmetric`, regra `mean`, época pela menor
-loss da validação. A forma de a avaliar mudou com as respostas do professor (secção 10): validação cruzada.
+loss da validação. A forma de a avaliar mudou com as respostas do professor (secção 8): validação cruzada.
 
 ### Regra de agregação com a mesma época (`src/compare_rules.py`, 27/11)
 
@@ -401,6 +421,42 @@ RNN, somados nas 5 seeds), porque basta uma gravação errada. Nos pacientes em 
 mais pontos da WA apesar do peso 5 dos *Present*: CNN 123 contra 95, RNN 158 contra 80 (soma dos pesos). Ou seja,
 o peso 5 não chega para compensar o número de falsos *Present* da `any`.
 
+### Avaliação final: validação cruzada (`src/run_cv.py`, 26/11)
+
+- **Protocolo:** 5 folds estratificados por paciente nos 942 pacientes (treino + validação + teste antigos;
+  `data/cv_folds.csv`). Em cada fold, o fold de fora (~188 pacientes) é o teste; dos restantes, 15% são validação
+  interna, usada só para escolher a época (menor loss). Configuração congelada: `cnn_wmetric` e `rnn_wmetric`, pesos
+  5/3/1, regra `mean`; 3 seeds por fold e por rede. A normalização das features é recalculada no treino de cada fold.
+- **Porque não viola "o teste não se usa para decisões":** todas as escolhas (arquitetura, pesos, regra, critério da
+  época) foram feitas antes, só com a validação antiga. A validação cruzada é só medição: nada mudou depois de ver os
+  seus resultados (nem com as experiências da secção seguinte).
+- **Resultado** (`results/cv_resultados.csv`, `cv_por_fold.csv`, `cv_matriz_<exp>.csv`; recall do ensemble nas
+  previsões fora do fold):
+
+  | | WA entre folds (média das 3 seeds) | WA ensemble das 3 seeds | recall Present | recall Unknown | recall Absent |
+  |---|---|---|---|---|---|
+  | CNN (`cnn_wmetric`) | 0.742 ± 0.022 | 0.757 ± 0.029 | 0.804 | 0.044 | 0.905 |
+  | RNN (`rnn_wmetric`) | **0.768 ± 0.023** | **0.771 ± 0.023** | 0.827 | 0.074 | 0.905 |
+
+  Os números confirmam os da validação antiga (CNN 0.744, RNN 0.760): as escolhas não estavam sobreajustadas à
+  validação. A RNN é a melhor no ponto, mas a diferença para a CNN não é significativa (ensembles, 942 pacientes:
+  +0.014, IC 95% [−0.007, +0.036]). Matriz por paciente da RNN, ensemble (linhas = previsto, colunas = verdadeiro):
+
+  | | Present | Unknown | Absent |
+  |---|---|---|---|
+  | Present | 148 | 17 | 55 |
+  | Unknown | 0 | 5 | 11 |
+  | Absent | 31 | 46 | 629 |
+
+### Bónus (`src/run_bonus.py`, 26/11)
+
+Ensemble por validação cruzada com os mesmos 5 folds, em vez da divisão 85/15 sugerida: o modelo k treina com os
+outros 4 folds (~80% dos 942) e usa o fold k só para escolher a época (menor loss); 3 seeds por fold, 15 modelos da
+RNN; média das probabilidades e regra `mean` → `PL2_G05_test_results.csv` (colunas `ID,Murmur`, 100 pacientes).
+Porquê: cada paciente entra no treino de 4 dos 5 modelos, a época não depende de uma só fatia, e os modelos viram
+dados diferentes. A WA nos folds deste script é otimista (época escolhida no próprio fold); a estimativa a reportar é
+a da validação cruzada acima.
+
 ### Robustez e tentativas de melhoria (`notebooks/07_robustez_e_melhorias.ipynb`, 30/11)
 
 Duas perguntas depois da validação cruzada: a WA de 0.77 é boa, e dá para a melhorar sem perder explicabilidade?
@@ -432,8 +488,8 @@ se o IC 95% (bootstrap por paciente) da diferença nos 800 estiver todo acima de
 - **Pesos de classe vs oversampling** (`results/pesos_vs_oversampling.csv`; oversampling = repetir ao acaso janelas
   de *Present* e *Unknown* até cada classe ter tantas como a *Absent*). RNN, 3 seeds: sem nada 0.685, **só pesos 5/3/1
   0.768**, só oversampling 0.744, pesos + oversampling 0.583 (compensa duas vezes: recall *Absent* 0.16). CNN: sem nada
-  0.682, só pesos 0.742 (0.754 com a seed 42), só oversampling 0.732 (seed 42). Na CNN o oversampling leva ~16 min por
-  treino, por isso pesos + oversampling só tem o fold 0 (0.770 contra 0.757; inconclusivo com um fold). Os pesos
+  0.682, só pesos 0.742 (0.754 com a seed 42), só oversampling 0.732 (seed 42; ~16 min por treino), pesos +
+  oversampling 0.642 ± 0.077 (3 seeds; recall *Absent* 0.46; o fold 0 sozinho dava 0.770, os outros 0.58-0.65). Os pesos
   imitam a métrica (o *Present* vale 5); o oversampling iguala as classes e repete janelas idênticas (sobreajusta na
   época 2-3).
 - **Curva de aprendizagem** (25 / 50 / 75 / 100% dos pacientes de treino de cada fold; `results/curva_aprendizagem.png`):
@@ -447,88 +503,66 @@ ser o de `src/run_bonus.py`.
 
 ---
 
-## 10. Próximos passos
+## 10. Entrega (30/11)
 
-1. Mostrar os notebooks ao Rodrigo e ao Marvin; todos têm de saber explicar tudo (checkpoint 05/11, apresentações).
-2. **Checkpoint (05/11):** o professor achou ok o que foi apresentado (decisões da secção 8). Respostas às perguntas:
-   - **Usar `murmur_audible` no treino:** **pode**, mas cabe-nos avaliar se é o melhor. A experiência `cnn_audible`
-     (secção 9) é essa avaliação; a escolha tem de ser justificada na apresentação.
-   - **Os dados do bónus trazem os `.tsv` de segmentação?** A resposta não ficou registada. Por segurança, a previsão
-     **não depende da segmentação** (o pipeline atual já não a usa).
-3. Modelos: CNN em `03_cnn.ipynb` e RNN em `04_rnn.ipynb` (baselines feitas, secção 9), ambos com
-   `src/training.py`.
-4. ~~Rever a regra de agregação~~: feito no notebook 05 (regra `mean`); confirmação em `src/compare_rules.py`
-   (secção 9).
-5. **Aula de 27/11: respostas do professor** (registo completo em `Arquivos/duvidas.txt`):
-   - **Bónus:** retreinar o modelo final com mais dados, **incluindo o teste**, guardando uma parte para validação
-     (85/15, 80/20, 75/25: à nossa escolha).
-   - **Avaliação:** prefere **validação cruzada** a uma só divisão 70/15/15, para usar o dataset todo (é pequeno).
-   - **Regra de agregação e época:** escolha nossa, mas mostrada e justificada no relatório e na apresentação. No
-     bónus o objetivo é a maior WA.
-   - **Ensemble no bónus:** permitido ("best model" no guião pode induzir em erro).
-   - **Correr o código:** pode correr, mas não conta para a nota.
-6. **Avaliação final** (confirmada com o professor: validação cruzada em todos os dados, por o dataset ser pequeno;
-   script `src/run_cv.py`, testado com dados falsos):
-   1. Correr `src.compare_rules` no desktop e **congelar a regra** antes de tudo o resto.
-   2. **Validação cruzada estratificada por paciente, 5 folds, nos 942 pacientes** (treino + validação + teste
-      antigos). Em cada fold, o fold de fora (~188 pacientes) é o teste; dos restantes ~754, 15% são validação interna,
-      usada só para escolher a época (menor loss). Configuração congelada: `cnn_wmetric` e `rnn_wmetric`, pesos
-      5/3/1, a regra escolhida. 3 seeds por fold e por rede (~30 treinos, ~1-1.5 h na GPU).
-   3. Reportar a **WA média ± desvio entre folds** e a **matriz de confusão por paciente** com as previsões fora do
-      fold (cada um dos 942 pacientes é previsto uma vez, por um modelo que não o viu). O script também mostra o
-      ensemble das 3 seeds em cada fold (é o que se usa no bónus).
-      A normalização das features é recalculada no treino de cada fold; os folds ficam em `data/cv_folds.csv`.
-   4. **Porque não viola "o teste não se usa para decisões":** todas as escolhas (arquitetura, pesos, regra, critério
-      da época) foram feitas antes, só com a validação antiga. A validação cruzada é só medição: nada muda depois de
-      ver os seus resultados.
-   5. **Resultado (corrido a 26/11 no desktop, ~45 min na GPU; `results/cv_resultados.csv`, `cv_por_fold.csv`,
-      `cv_matriz_<exp>.csv`):**
+Submetido no Moodle:
+- **Código** (zip, sem o dataset, `runs/` e `data/cache/`): `src/`, notebooks 01–07, `results/`, `data/split.csv`,
+  `data/cv_folds.csv`, `pyproject.toml` / `uv.lock`, README com as instruções para reproduzir e este ficheiro.
+- **Slides** em PDF para 10 minutos, com apêndice para as perguntas.
+- **CSV do bónus:** `PL2_G05_test_results.csv`.
+- **Formulário de autoavaliação.**
 
-      | | WA entre folds (média das 3 seeds) | WA ensemble das 3 seeds | recall Present | recall Unknown | recall Absent |
-      |---|---|---|---|---|---|
-      | CNN (`cnn_wmetric`) | 0.742 ± 0.022 | 0.757 ± 0.029 | 0.804 | 0.044 | 0.905 |
-      | RNN (`rnn_wmetric`) | **0.768 ± 0.023** | **0.771 ± 0.023** | 0.827 | 0.074 | 0.905 |
+Falta: as apresentações (03/12 e 10/12, todos presentes). Todos têm de saber explicar as decisões das secções 8 e 9.
 
-      (recall do ensemble, nas previsões fora do fold dos 942 pacientes.) Os números confirmam os da validação antiga
-      (CNN 0.744, RNN 0.760): as escolhas não estavam sobreajustadas à validação. A RNN continua a melhor. O ensemble
-      das seeds ajuda mais a CNN (+0.015) do que a RNN (+0.003). **Fraqueza principal: o *Unknown*** (5 de 68
-      acertados pela RNN; a maioria vai para *Absent*). Matriz por paciente da RNN, ensemble, 942 pacientes
-      (linhas = previsto, colunas = verdadeiro):
+---
 
-      | | Present | Unknown | Absent |
-      |---|---|---|---|
-      | Present | 148 | 17 | 55 |
-      | Unknown | 0 | 5 | 11 |
-      | Absent | 31 | 46 | 629 |
-   6. **Bónus (`src/run_bonus.py`, decidido a 26/11 em vez da divisão 85/15):** ensemble por validação cruzada com os
-      mesmos 5 folds. O modelo k treina com os outros 4 folds (~80% dos 942) e usa o fold k só para escolher a época
-      (menor loss); 3 seeds por fold, 15 modelos da RNN; média das probabilidades e regra `mean`. Porquê: cada
-      paciente entra no treino de 4 dos 5 modelos, a época não depende de uma só fatia, e os modelos viram dados
-      diferentes (ensemble mais variado do que só mudar a seed, que quase não ajudou). A WA nos folds deste script é
-      otimista (época escolhida no próprio fold); a estimativa a reportar é a da validação cruzada acima.
-7. **Fecho (30/11):** slides em PDF (10 min); zip do código; CSV do bónus; autoavaliação.
+## 11. Limitações e trabalho futuro
 
-### Ideias para as experiências
+### Limitações
 
-- **Deltas do MFCC (RNN):** comparar só MFCC (13 por instante) com MFCC + Δ + ΔΔ (39 por instante).
-  Os deltas são a 1.ª e a 2.ª derivada de cada coeficiente no tempo: mostram se o espectro está a mudar
-  (ex.: início e fim de S1/S2, sopro a começar na sístole).
-  ```python
-  d1 = librosa.feature.delta(mfcc)            # (13, n_instantes); width=9 colunas ≈ 144 ms com hop_length=64
-  d2 = librosa.feature.delta(mfcc, order=2)
-  features = np.vstack([mfcc, d1, d2])        # (39, n_instantes)
-  ```
-  Uma RNN pode aprender a dinâmica sozinha, mas com poucos dados os deltas costumam ajudar. Escolher pela WA na validação.
-- **Normalizar cada coeficiente** (média 0, desvio 1, calculados só no treino) antes da RNN. As escalas são muito
-  diferentes: numa gravação, o coeficiente 0 do MFCC tem desvio ~43, os últimos ~5; o delta ~9 e o delta-delta ~5.
-- **Tamanho da janela do espectrograma** (`n_fft`): testar 256 (64 ms, 15,6 Hz), 512 (atual, 128 ms, 7,8 Hz) e
-  1024 (256 ms, 3,9 Hz). Janela maior = frequências mais nítidas, mas S1/S2 mais borrados no tempo.
-- **`fmax`:** com `fmax=1000` as 64 bandas mel ficam igualmente espaçadas (15,4 Hz cada), ou seja, é um espectrograma
-  linear. Testar `fmax=2000` (bandas de 26 a 52 Hz, mais detalhe nos graves).
-- **Seeds nos modelos:** fixar `torch.manual_seed(SEED)` e `np.random.seed(SEED)` para o treino ser reprodutível.
-- **Sobreposição de 50% nas janelas do treino** (`hop_s=2.5`): 27 335 janelas em vez de 16 082, uma forma simples de
-  *data augmentation*.
-- **Volume original como entrada extra:** a normalização apaga o volume, mas o *Present* e sobretudo o *Unknown* são,
-  em média, mais altos do que o *Absent* (notebook 02, secção 1). Testar dar `log10(desvio da gravação)` ao modelo.
-- **Pesos de classe calculados nas janelas:** nas janelas do treino o *Unknown* é só 4.8% (7% nos pacientes), porque os
-  pacientes *Unknown* têm menos gravações.
+- **O *Unknown* quase nunca é acertado** (recall 0.07 na RNN; 46 dos 68 saem *Absent*). Pelo notebook 01, parece
+  significar gravação de má qualidade e não um tipo de sopro, e as redes não aprendem a reconhecê-lo. Os pesos 5/3/1
+  dão-lhe menos importância do que ao *Present*, por isso o modelo prefere não arriscar.
+- **Sopros fracos ou localizados:** a RNN acerta 72% dos sopros de grau I/VI (100% no III/VI) e 62% dos que só se
+  ouvem num local. São também os casos difíceis para um médico.
+- **Poucos dados:** ~640 pacientes de treino por fold. A curva de aprendizagem (notebook 07) ainda sobe, por isso o
+  limite parece ser a quantidade de dados e não a arquitetura; nenhuma das mais de 15 alternativas testadas passou a
+  regra de decisão.
+- **CNN vs RNN:** a RNN é a melhor no ponto (0.768 contra 0.742), mas a diferença não é significativa e as duas erram
+  nos mesmos pacientes; não podemos dizer que uma arquitetura é melhor do que a outra neste problema.
+- **Avaliação:** a nossa estimativa (0.768) vem da validação cruzada nos 942 pacientes públicos. O conjunto do bónus
+  faz o papel de teste escondido (100 pacientes da campanha CC2015 que não foram tornados públicos, provavelmente da
+  mesma parte do CirCor que o PhysioNet 2022 guardou para o seu teste), mas não temos os rótulos: só o professor pode
+  calcular a WA, e com 100 pacientes será uma medida ruidosa (cada *Present* falhado custa ~0.025). Por isso a
+  comparação com as equipas do desafio, medidas noutros pacientes, é de escala e não da mesma prova. As experiências do
+  notebook 07 foram feitas depois, nos mesmos folds; por isso só podiam confirmar a configuração, nunca trocá-la sem
+  pacientes novos.
+- **Hiperparâmetros escolhidos à mão:** testámos uma mudança de cada vez (notebooks 06 e 07), não uma procura
+  automática por muitas combinações. Fazê-lo bem exigiria validação cruzada aninhada (folds internos para escolher,
+  folds externos para medir), ou seja, ~20 treinos por combinação e por seed: com 20 combinações e 3 seeds seriam
+  ~1200 treinos, quase um dia só para a RNN numa GPU.
+
+### Ideias que ficaram por testar
+
+- **Tamanho da janela do espectrograma** (`n_fft` 256 / 512 / 1024): mais resolução em frequência contra S1/S2 mais
+  nítidos no tempo. Nunca foi testado; ficou sempre 512.
+- **Volume original como entrada da rede:** a normalização por gravação apaga o volume, e o *Present* e o *Unknown*
+  são em média mais altos (notebook 02). Só entrou no modelo de segundo nível (notebook 07), não nas redes.
+- **Procura de hiperparâmetros** (Optuna ou semelhante) com validação cruzada aninhada, para escolher e medir sem
+  reutilizar os mesmos folds.
+- **Comparar com o bónus:** quando o professor divulgar a WA do bónus, compará-la com a estimativa da validação
+  cruzada (0.768). Uma diferença grande indicaria que os pacientes novos são diferentes dos públicos.
+
+### Trabalho futuro (fora do alcance deste projeto)
+
+- **Mais dados ou pré-treino:** treinar primeiro noutros sons cardíacos ou partir de modelos de
+  áudio pré-treinados (por exemplo PANNs ou AST) e afinar no CirCor. É o que a curva de aprendizagem sugere.
+- **Segmentação do ciclo cardíaco:** usar S1/S2 para olhar só para a sístole e a diástole, onde estão os sopros. Os
+  `.tsv` do CirCor dão a segmentação, mas os dados do bónus não a têm, por isso seria preciso um segmentador
+  próprio (por exemplo um modelo semi-Markov escondido, HSMM, como a 2.ª equipa do PhysioNet 2022).
+- **Detetor de qualidade da gravação** para o *Unknown*: um modelo separado que diga se a gravação é aproveitável,
+  em vez de tratar o *Unknown* como uma terceira classe de sopro.
+- **Previsão ao nível da gravação com `murmur_audible`** combinada com a localização do sopro, aproveitando que o
+  médico indica onde o ouviu (em vez de dar o rótulo do paciente a todas as gravações).
+- **Usar os dados clínicos** (idade, sexo, gravidez, altura, peso) com mais pacientes: no notebook 07 sobreajustam
+  (~50 features para ~750 pacientes), mas a idade está ligada ao *Unknown* (mais frequente nos bebés).

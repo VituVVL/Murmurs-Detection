@@ -5,7 +5,7 @@ no dataset [CirCor DigiScope](https://physionet.org/content/circor-heart-sound/1
 
 **Grupo:** Victor Vargas, Rodrigo, Marvin
 
-O que já foi feito, as decisões tomadas e os próximos passos estão em [`PROGRESSO.md`](PROGRESSO.md).
+O que foi feito, as decisões tomadas, as limitações e o trabalho futuro estão em [`PROGRESSO.md`](PROGRESSO.md).
 
 ## Estrutura
 
