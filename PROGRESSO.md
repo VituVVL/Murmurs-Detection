@@ -3,7 +3,7 @@
 Resumo do que foi feito (02/11 a 30/11/2026; modelos desde 21/11, secção 9), das decisões tomadas, do que foi
 entregue (secção 10) e das limitações e ideias para trabalho futuro (secção 11).
 Última atualização: 30/11/2026.
-Datas: checkpoint 05/11 (feito, secção 8) · **entrega 30/11** (feita, secção 10) · apresentações 03/12 e 10/12.
+Datas: checkpoint 05/11 (feito, secção 8) · **entrega 30/11** (feita, secção 10) · apresentação do grupo a **10/12**.
 
 ---
 
@@ -512,7 +512,7 @@ Submetido no Moodle:
 - **CSV do bónus:** `PL2_G05_test_results.csv`.
 - **Formulário de autoavaliação.**
 
-Falta: as apresentações (03/12 e 10/12, todos presentes). Todos têm de saber explicar as decisões das secções 8 e 9.
+Falta: a apresentação do grupo, a **10/12** (todos presentes). Todos têm de saber explicar as decisões das secções 8 e 9.
 
 ---
 

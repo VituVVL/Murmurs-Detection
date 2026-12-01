@@ -5,7 +5,7 @@ Grupo **PL2 G05**: Victor, Rodrigo, Marvin. Registo detalhado de tudo o que foi 
 
 ## Prazos e entregáveis
 
-- **Entrega no Moodle: 30/11/2026, 23:59.** Apresentações a 03/12 e 10/12 (todos os membros presentes).
+- **Entrega no Moodle: 30/11/2026, 23:59 (feita).** Apresentação do grupo: **10/12/2026** (todos os membros presentes).
 - Entregar: código com instruções (README), slides em PDF para 10 min, CSV do bónus, formulário de autoavaliação
   (está no Moodle).
 - CSV do bónus: `PL2_G05_test_results.csv`, colunas `ID,Murmur` (ID = patient_id), 100 linhas. Dados sem rótulo em
